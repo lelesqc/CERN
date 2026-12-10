@@ -1,104 +1,3 @@
-import os
-import glob
-import numpy as np
-import matplotlib.pyplot as plt
-import params_fcc_ww as params
-from scipy.optimize import curve_fit
-
-par = params.Params()
-folder_type = "nu" 
-
-if folder_type == "eps":
-    folder_path = "./final_data_otherconfig/ww/eps_0.065"
-    param_values = np.linspace(0.850, 0.900, 11)
-    
-    title_text = r'$\varepsilon = 0.065$'
-    xlabel_text = r'$\nu_\mathrm{m}$'
-    filename_out = "eq_emittance_fixed_eps.png"
-    var_symbol = r'\nu_\mathrm{m}'
-
-elif folder_type == "nu":
-    folder_path = "./final_data_otherconfig/ww/nu_0.85"
-    param_values = np.linspace(0.065, 0.075, 16) * par.omega_s
-    
-    title_text = r'$\nu_\mathrm{m} = 0.85$'
-    xlabel_text = r'$\varepsilon$'
-    filename_out = "eq_emittance_fixed_nu.png"
-    var_symbol = r'\varepsilon'
-
-emittance_list = []
-file_list = sorted(glob.glob(os.path.join(folder_path, "*.npz")))
-
-if len(file_list) != 11:
-    print(f"Attenzione: Trovati {len(file_list)} file invece di 11 nella cartella {folder_path}.")
-
-for file_path in file_list:
-    with np.load(file_path) as data:
-        x = data['x']
-        y = data['y']
-    
-    x_data = x if x.ndim == 1 else x[-1, :]
-    y_data = y if y.ndim == 1 else y[-1, :]
-    
-    x0 = np.mean(x_data)
-    y0 = np.mean(y_data)
-    
-    X = np.vstack([x_data - x0, y_data - y0])
-    Sigma = np.cov(X)
-    emittance = np.sqrt(np.linalg.det(Sigma))
-    emittance_list.append(emittance)
-
-def fit_powerlaw_asympt(x, A, B, p):
-    return A + B * (x ** p)
-
-def fit_powerlaw(x, B, p):
-    return B * (x ** p)
-
-x_data = np.array(param_values)
-y_data = np.array(emittance_list)
-
-popt_pl, pcov_pl = curve_fit(fit_powerlaw, x_data, y_data)
-err_pl = np.sqrt(np.diag(pcov_pl))
-
-popt_asym, pcov_asym = curve_fit(fit_powerlaw_asympt, x_data, y_data)
-err_asym = np.sqrt(np.diag(pcov_asym))
-
-A = popt_asym[0]
-B = popt_asym[1]
-p = popt_asym[2]
-
-B_pl = popt_pl[0]
-p_pl = popt_pl[1]
-
-print(f"Fit power-law asymptotic: p = {p:.3f} +/- {err_asym[2]:.3f}, A = {A:.6f}, B = {B:.3f}")
-print(f"Fit power-law: p = {p_pl:.3f} +/- {err_pl[1]:.3f}, B = {B_pl:.3f}")
-
-x_line = np.linspace(min(x_data), max(x_data), 200)
-y_fitted = fit_powerlaw_asympt(x_line, A, B, p)
-
-plt.figure(figsize=(10, 5))
-
-plt.scatter(x_data, y_data * 1000, color='blue', s=80, label="Simulation", zorder=3)
-
-label_fit = rf"${A*1000:.2f} \cdot 10^{{-3}} + ({B*1000:.1f} \cdot 10^{{-3}} \ \text{{s}}^{{{p:.2f}}}) \cdot (a \omega_\text{{m}})^{{ {p:.2f} }}$"
-
-plt.plot(x_line, y_fitted * 1000, color='blue', linewidth=2.5, label=label_fit, zorder=2)
-plt.axhline(y=A * 1000, color='gray', lw=2.5, linestyle='--', alpha=1, zorder=1)
-plt.xlabel(r"$a \omega_\text{m}$ [$\text{s}^{-1}$]", fontsize=20)
-plt.ylabel(r"Equilibrium emittance $[10^{-3}]$", fontsize=20)
-
-plt.legend(fontsize=18)
-plt.xticks(fontsize=18)
-plt.yticks(fontsize=18)
-plt.ylim(2, 6)
-plt.xlim(10, 41)
-
-plt.grid(False)
-
-plt.tight_layout()
-plt.show()
-
-#%%
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -579,8 +478,8 @@ import importlib
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
 
-config_data = "z"       # "z", "ww", "als"
-folder_type = "nu"      # "eps": scansione di nu_m
+config_data = "als"       # "z", "ww", "als"
+folder_type = "eps"      # "eps": scansione di nu_m
                          # "nu":  scansione di epsilon
 
 params_module = (
@@ -591,7 +490,6 @@ params_module = (
 Params = importlib.import_module(params_module).Params
 par = Params()
 
-#base_dir = f"./final_data_otherconfig/{config_data}"
 base_dir = f"./new_attempts/{config_data}"
 
 # --------------------------------------------------
@@ -656,13 +554,8 @@ pairs = sorted(
 # Mantiene l'ordine corretto dei file
 file_list = [file for _, file in pairs]
 
-# Ricostruisce i parametri mediante linspace
-param_values = np.linspace(
-    pairs[0][0],
-    pairs[-1][0],
-    len(file_list)
-)
-
+# Estrae i valori effettivi dei parametri dai nomi dei file
+param_values = np.array([value for value, _ in pairs])
 
 # --------------------------------------------------
 # Conversione e titoli
@@ -677,7 +570,7 @@ if folder_type == "eps":
         rf"$a\omega_\mathrm{{m}} = "
         rf"{epsilon_fixed:.1f}\,\mathrm{{s}}^{{-1}}$"
     )
-    filename_out = "eq_emittance_fixed_eps.png"
+    filename_out = "eq_emittance_fixed_eps_constrained.png"
 
 else:
     # Scansione di epsilon fisica a nu_m costante
@@ -686,7 +579,7 @@ else:
 
     xlabel = r"$a\omega_{\mathrm{m}}$ [$\mathrm{s}^{-1}$]"
     title = rf"$\nu_\mathrm{{m}} = {nu_fixed:.2f}$"
-    filename_out = "eq_emittance_fixed_nu.png"
+    filename_out = "eq_emittance_fixed_nu_extended.png"
 
 print(f"Configurazione: {config_data}")
 print(f"Cartella: {folder_path}")
@@ -727,36 +620,35 @@ xs = np.asarray(param_values)
 
 if folder_type == "eps":
 
-    # Legge lineare: eps_eq = m * nu_m + q
-    # Fit lineare con matrice di covarianza
-    coeffs, pcov = np.polyfit(xs, ys, 1, cov=True)
+    # Legge lineare vincolata: eps_eq = c * (nu_m - 1)
+    def linear_constrained(nu, c):
+        return c * (nu - 1.0)
 
-    m, q = coeffs
-
-    # Errori standard sui parametri
-    m_err, q_err = np.sqrt(np.diag(pcov))
-
-    print("\nFit lineare:")
-    print(f"m = {m:.6f} +/- {m_err:.6f}")
-    print(f"q = {q:.6f} +/- {q_err:.6f}")
-
-    # Verifica preliminare dell'ipotesi m = -q
-    sum_mq = m + q
-    sum_mq_err = np.sqrt(
-        pcov[0, 0] + pcov[1, 1] + 2 * pcov[0, 1]
+    popt, pcov = curve_fit(
+        linear_constrained,
+        xs,
+        ys
     )
 
-    print(f"m + q = {sum_mq:.6f} +/- {sum_mq_err:.6f}")
+    c = popt[0]
+    c_err = np.sqrt(pcov[0, 0])
 
+    # Risultati del fit
+    print("\nFit lineare vincolato:")
+    print(f"c = {c:.6f} +/- {c_err:.6f}")
+
+    # Curva del fit
     x_plot = np.linspace(xs.min(), xs.max(), 200)
-    y_plot = m * x_plot + q
+    y_plot = linear_constrained(x_plot, c)
 
-    print(f"\nFit lineare: eps_eq = m * nu_m + q")
-    print(f"m = {m:.6g}")
-    print(f"q = {q:.6g}")
+    # Arrotondamento coerente con l'incertezza
+    exponent = int(np.floor(np.log10(abs(c_err))))
+    decimals = 1 if exponent == 0 else -exponent
+
+    c_str = f"{round(float(c), decimals):.{max(0, decimals)}f}"
 
     equation_label = (
-        rf"${m:.1f}\,\nu_{{\mathrm{{m}}}} {q:+.1f}$"
+        rf"${c_str}(\nu_\mathrm{{m}}-1)$"
     )
 
 else:
@@ -799,15 +691,41 @@ else:
     print(f"B = {A_fit:.6e} +/- {A_err:.6e}")
     print(f"p = {b_fit:.6f} +/- {b_err:.6f}")
 
-    A_str = f"{A_fit:.1e}"
-    mantissa, exponent = A_str.split("e")
-    exponent = int(exponent)
+    
+    def get_decimals(error):
+        exponent = int(np.floor(np.log10(abs(error))))
+        return 1 if exponent == 0 else -exponent
+
+    def format_value(value, decimals):
+        return f"{round(float(value), decimals):.{max(0, decimals)}f}"
+
+    # Decimal places consistent with uncertainties
+    y0_decimals = get_decimals(y0_err)
+    b_decimals = get_decimals(b_err)
+
+    # Two significant digits for B uncertainty if >= 1
+    if 1 <= A_err < 200:
+        A_decimals = 1 - int(np.floor(np.log10(A_err)))
+    else:
+        A_decimals = get_decimals(A_err)
+
+    y0_str = format_value(y0_fit, y0_decimals)
+    b_str = format_value(b_fit, b_decimals)
+
+    # Coefficient B in readable scientific notation
+    exponent = int(np.floor(np.log10(abs(A_fit)))) if A_fit != 0 else 0
+    mantissa = A_fit / 10**exponent
+
+    if -1 <= exponent < 2:
+        B_str = format_value(A_fit, A_decimals)
+    else:
+        mantissa_str = format_value(mantissa, A_decimals + exponent)
+        B_str = rf"{mantissa_str} \cdot 10^{{{exponent}}}"
 
     equation_label = (
-        rf"${y0_fit:.2f} + "
-        rf"({mantissa} \cdot 10^{{{exponent}}} "
-        rf"\,\mathrm{{s}}^{{{b_fit:.2f}}})"
-        rf"\cdot (a\omega_\mathrm{{m}})^{{{b_fit:.2f}}}$"
+        rf"${y0_str} + "
+        rf"({B_str}\,\mathrm{{s}}^{{{b_str}}})"
+        rf"\cdot (a\omega_\mathrm{{m}})^{{{b_str}}}$"
     )
 
 # --------------------------------------------------
@@ -860,309 +778,38 @@ plt.tight_layout()
 output_dir = f"./../../Desktop/plots/{'ALS' if config_data == 'als' else f'FCC_ee_{config_data.upper()}'}"
 os.makedirs(output_dir, exist_ok=True)
 
-#plt.savefig(os.path.join(output_dir, filename_out), dpi=300, bbox_inches="tight")
-
-plt.show()
+plt.savefig(os.path.join(output_dir, filename_out), dpi=300, bbox_inches="tight")
 
 
-# %% --- 2. Scansione Chi^2 vs Esponente b ---
+# -------- Save fit results to TXT --------
 
+"""txt_path = os.path.join(
+    output_dir,
+    filename_out.replace(".png", ".txt")
+)
 
-# ============================================================
-# COMPARISON: OLD VS NEW EQUILIBRIUM EMITTANCE
-# ============================================================
+with open(txt_path, "w") as f:
+    f.write(f"Configurazione: {config_data}\n")
+    f.write(f"Cartella: {folder_path}\n")
+    f.write(f"Numero di punti: {len(xs)}\n")
+    f.write(f"Intervallo: {xs.min():.5f} - {xs.max():.5f}\n\n")
 
-old_dir = f"./final_data_otherconfig/{config_data}/nu_0.850"
-new_dir = f"./new_attempts/{config_data}/nu_0.850"
+    if folder_type == "nu":
+        f.write("Fit a legge di potenza con offset:\n")
+        f.write(f"A = {y0_fit:.6f} +/- {y0_err:.6f}\n")
+        f.write(f"B = {A_fit:.6e} +/- {A_err:.6e}\n")
+        f.write(f"p = {b_fit:.6f} +/- {b_err:.6f}\n")
 
-
-def load_emittances(directory):
-    files = glob.glob(
-        os.path.join(directory, "isl_eps_*.npz")
-    )
-
-    if not files:
-        raise FileNotFoundError(
-            f"No simulation files found in {directory}"
+    elif folder_type == "eps":
+        f.write("Fit lineare:\n")
+        f.write(f"m = {m:.6f} +/- {m_err:.6f}\n")
+        f.write(f"q = {q:.6f} +/- {q_err:.6f}\n")
+        f.write(
+            f"m + q = {sum_mq:.6f} +/- {sum_mq_err:.6f}\n"
         )
 
-    results = []
+print(f"Risultati del fit salvati in: {txt_path}")"""
 
-    for path in files:
-        # Modulation parameter u = a * nu_m
-        u = float(
-            os.path.basename(path)
-            .removeprefix("isl_eps_")
-            .removesuffix(".npz")
-        )
-
-        with np.load(path) as data:
-            x = data["x"]
-            y = data["y"]
-
-        x_data = x if x.ndim == 1 else x[-1, :]
-        y_data = y if y.ndim == 1 else y[-1, :]
-
-        X = np.vstack([
-            x_data - np.mean(x_data),
-            y_data - np.mean(y_data)
-        ])
-
-        emittance = np.sqrt(
-            max(0.0, np.linalg.det(np.cov(X)))
-        )
-
-        results.append((u, emittance * 1e3))
-
-    results.sort(key=lambda item: item[0])
-    return np.asarray(results)
-
-
-old_data = load_emittances(old_dir)
-new_data = load_emittances(new_dir)
-
-u_old, em_old = old_data.T
-u_new, em_new = new_data.T
-
-# Only compare the overlapping modulation interval
-u_min = max(u_old.min(), u_new.min())
-u_max = min(u_old.max(), u_new.max())
-
-mask_old = (u_old >= u_min) & (u_old <= u_max)
-mask_new = (u_new >= u_min) & (u_new <= u_max)
-
-u_old, em_old = u_old[mask_old], em_old[mask_old]
-u_new, em_new = u_new[mask_new], em_new[mask_new]
-
-print(f"\nConfiguration: {config_data.upper()}")
-print(f"Common interval: [{u_min:.5f}, {u_max:.5f}]")
-print(f"Old points: {len(u_old)}")
-print(f"New points: {len(u_new)}")
-
-# ------------------------------------------------------------
-# Plot
-# ------------------------------------------------------------
-
-plt.figure(figsize=(9, 5))
-
-plt.scatter(
-    u_old, em_old,
-    label="Old simulations",
-    marker="o",
-    s=65
-)
-
-plt.scatter(
-    u_new, em_new,
-    label="New simulations",
-    marker="x",
-    s=75
-)
-
-plt.xlabel(r"$u=a\nu_m$", fontsize=16)
-plt.ylabel(
-    r"Equilibrium emittance $[10^{-3}]$",
-    fontsize=16
-)
-plt.title(
-    f"{config_data.upper()} - Old vs new simulations",
-    fontsize=17
-)
-
-plt.legend()
-plt.grid(alpha=0.3)
-plt.tight_layout()
-plt.show()
-
-# ------------------------------------------------------------
-# Numerical comparison at old simulation points
-# ------------------------------------------------------------
-
-
-# Compare only old points within the new dataset range
-mask = (
-    (u_old >= u_new.min()) &
-    (u_old <= u_new.max())
-)
-
-u_compare = u_old[mask]
-em_old_compare = em_old[mask]
-
-# Interpolate using the FULL new dataset
-em_new_interp = np.interp(
-    u_compare, u_new, em_new
-)
-
-relative_diff = 100 * (
-    em_new_interp - em_old_compare
-) / em_old_compare
-
-print("\nComparison (new interpolated at old u):")
-print("    u       Old       New       Difference (%)")
-
-for u, old, new, diff in zip(
-    u_compare,
-    em_old_compare,
-    em_new_interp,
-    relative_diff
-):
-    print(
-        f"{u:8.5f} "
-        f"{old:9.5f} "
-        f"{new:9.5f} "
-        f"{diff:+10.3f}"
-    )
-
-print(
-    "\nMean absolute relative difference: "
-    f"{np.mean(np.abs(relative_diff)):.3f}%"
-)
-
-
-
-#%%
-
-from scipy.stats import f
-import numpy as np
-import matplotlib.pyplot as plt
-
-# --------------------------------------------------
-# RSS profile and fixed-exponent analysis
-# --------------------------------------------------
-
-# Fixed exponents selected for the paper
-fixed_exponents = {
-    "z": -1.75,
-    "ww": -4.5,
-    "als": -1.5
-}
-
-config = config_data.lower()
-b_target = fixed_exponents[config]
-
-# Exponent range
-b_min = min(b_fit, b_target) - 0.5
-b_max = max(b_fit, b_target) + 0.5
-b_vals = np.linspace(b_min, b_max, 500)
-
-# Reference modulation strength for numerical stability
-x0 = np.sqrt(xs.min() * xs.max())
-
-
-def fit_fixed_exponent(b):
-    z = (xs / x0)**b
-
-    X = np.column_stack([
-        np.ones_like(z),
-        z
-    ])
-
-    coeffs, _, _, _ = np.linalg.lstsq(
-        X, ys, rcond=None
-    )
-
-    A, C = coeffs
-    B = C / (x0**b)
-
-    residuals = ys - X @ coeffs
-    rss = np.sum(residuals**2)
-
-    return np.array([A, B]), rss
-
-
-# RSS profile
-rss_vals = np.array([
-    fit_fixed_exponent(b)[1] for b in b_vals
-])
-
-# Fit with fixed exponent
-coeffs_target, rss_target = fit_fixed_exponent(b_target)
-
-# Original free-exponent fit
-rss_free = np.sum(
-    (ys - power_law(xs, *popt))**2
-)
-
-# Relative increase in RSS
-rss_increase = 100 * (rss_target / rss_free - 1)
-
-# Nested-model F-test
-n = len(xs)
-
-F_stat = (rss_target - rss_free) / (
-    rss_free / (n - 3)
-)
-
-p_value = f.sf(max(F_stat, 0), 1, n - 3)
-
-# --------------------------------------------------
-# Results
-# --------------------------------------------------
-
-print(f"\nConfiguration: {config.upper()}")
-print(f"Free exponent: p = {b_fit:.5f}")
-print(f"Fixed exponent: p = {b_target:.5f}")
-
-print(f"RSS (free): {rss_free:.6e}")
-print(f"RSS (fixed): {rss_target:.6e}")
-print(f"RSS increase: {rss_increase:.3f}%")
-
-print(f"F statistic: {F_stat:.4f}")
-print(f"p-value: {p_value:.6f}")
-
-print("\nFixed-exponent coefficients:")
-print(f"A = {coeffs_target[0]:.6f}")
-print(f"B = {coeffs_target[1]:.6e}")
-
-# --------------------------------------------------
-# Normalised RSS profile
-# --------------------------------------------------
-
-rss_normalized = rss_vals / rss_free
-
-fig, ax = plt.subplots(figsize=(8, 5))
-
-ax.plot(
-    b_vals,
-    rss_normalized,
-    color="blue",
-    linewidth=2.5
-)
-
-ax.axvline(
-    b_fit,
-    color="red",
-    linestyle="--",
-    linewidth=2,
-    label=fr"Free fit: $p={b_fit:.3f}$"
-)
-
-ax.axvline(
-    b_target,
-    color="green",
-    linestyle=":",
-    linewidth=2,
-    label=fr"Fixed exponent: $p={b_target:g}$"
-)
-
-ax.set_xlabel(r"Exponent $p$", fontsize=18)
-ax.set_ylabel(
-    r"$\mathrm{RSS}(p)/\mathrm{RSS}_{\mathrm{free}}$",
-    fontsize=17
-)
-
-ax.tick_params(axis="both", labelsize=14)
-ax.grid(True, linestyle="--", alpha=0.6)
-ax.legend(fontsize=13)
-
-fig.tight_layout()
-
-fig.savefig(
-    f"rss_profile_{config}.pdf",
-    bbox_inches="tight"
-)
-
-#fig.savefig(f"../../Desktop/rss_profile_{config}.pdf", bbox_inches="tight")
 
 plt.show()
 
@@ -1571,5 +1218,3 @@ fig.savefig(
 )
 
 plt.show()
-
-# %%

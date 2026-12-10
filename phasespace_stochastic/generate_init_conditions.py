@@ -33,7 +33,7 @@ def generate_grid_big(grid_lim, n_particles):
       continue
 
     kappa_squared = 0.5 * (1 + h_0 / (par.A**2))
-    freq = np.pi / 2 * (par.A / ellipk(kappa_squared))
+    freq = np.pi * par.omega_s / (2 * ellipk(kappa_squared))
 
     Q, P = fn.compute_Q_P(angle, freq, kappa_squared)
 
@@ -52,7 +52,7 @@ def generate_grid_big(grid_lim, n_particles):
   return q_init, p_init
 
 def generate_grid(grid_lim, n_particles):
-    X = np.linspace(-0.01, grid_lim, n_particles)
+    X = np.linspace(-0.001, grid_lim, n_particles)
     Y = 0
 
     action, theta = fn.compute_action_angle_inverse(X, Y)
@@ -66,7 +66,7 @@ def generate_grid(grid_lim, n_particles):
         h_0 = fn.find_h0_numerical(act)
         kappa_squared = 0.5 * (1 + h_0 / (par.A**2))
         kappa_squared_list[i] = kappa_squared
-        Omega_list[i] = np.pi / 2 * (par.A / ellipk(kappa_squared))
+        Omega_list[i] = np.pi * par.omega_s / (2 * ellipk(kappa_squared))
 
     for i, (angle, freq, k2) in enumerate(zip(theta, Omega_list, kappa_squared_list)):
         Q, P = fn.compute_Q_P(angle, freq, k2)
@@ -122,12 +122,59 @@ def generate_circle(radius, n_particles):
     q_init = np.array(phi)
     p_init = np.array(delta)
 
-    """phasespace_qp = np.load(f"./integrator/phasespace_qp_150_{machine}.npz")
-    q_ps = phasespace_qp["q"]
-    p_ps = phasespace_qp["p"]   
+    return q_init, p_init
 
-    plt.scatter(q_ps, p_ps, s=1)
-    plt.scatter(q_init, p_init, s=1)
+
+
+def generate_pencil_beam(n_particles, X_center, Y_center=0):
+
+    # Maximum action for unperturbed librations
+    I_sep = 8 * par.A / (np.pi * par.lambd)
+
+    # Ideal pencil beam: all particles at the same point
+    X = np.full(n_particles, X_center, dtype=float)
+    Y = np.full(n_particles, Y_center, dtype=float)
+
+    # Canonical action-angle coordinates
+    I, theta = fn.compute_action_angle_inverse(
+        X_center, Y_center
+    )
+
+    if not (0 < I < I_sep):
+        raise ValueError(
+            f"Initial action I={I:.6e} "
+            f"outside libration domain (0, {I_sep:.6e})"
+        )
+
+    # Invert action to obtain unperturbed energy
+    h0 = fn.find_h0_numerical(I)
+
+    if not np.isfinite(h0):
+        raise ValueError("Invalid initial action")
+
+    k2 = 0.5 * (1 + h0 / par.A**2)
+
+    # Physical synchrotron frequency at this action
+    Omega = np.pi * par.omega_s / (2 * ellipk(k2))
+
+    # Inverse action-angle transformation
+    Q, P = fn.compute_Q_P(theta, Omega, k2)
+
+    # Physical coordinates
+    phi, delta = fn.compute_phi_delta(Q, P)
+
+    # Identical initial conditions for all particles
+    q_init = np.full(n_particles, float(phi), dtype=float)
+    p_init = np.full(n_particles, float(delta), dtype=float)
+
+    q_init = np.mod(q_init, 2 * np.pi)
+
+    """phasespace = np.load(f"action_angle/phasespace_75_a{par.a:.7f}_nu{par.omega_m/par.omega_s:.5f}_{machine}_{config}.npz")
+    x_ps = phasespace["x"]
+    y_ps = phasespace["y"]
+
+    plt.scatter(x_ps, y_ps, s=1)
+    plt.scatter(X, Y, s=10)
     plt.show()"""
 
     return q_init, p_init
@@ -313,6 +360,11 @@ if __name__ == "__main__":
         q_init, p_init = generate_grid(grid_lim, n_particles)
     elif init_type == "grid_big":
         q_init, p_init = generate_grid_big(grid_lim, n_particles)
+    elif init_type == "pencil":
+        X_center = float(os.environ["PENCIL_X"])
+        Y_center = float(os.environ.get("PENCIL_Y", "0"))
+
+        q_init, p_init = generate_pencil_beam(n_particles, X_center, Y_center)
     
     output_dir = "init_conditions"
     if not os.path.exists(output_dir):

@@ -14,19 +14,19 @@ machine = os.environ.get("MACHINE").lower()
 def plot(mode, n_particles, config):
     if mode == "evolution":
         data = np.load(f"action_angle/evolution_{n_particles}_a{par.a:.7f}_nu{par.omega_m/par.omega_s:.5f}_{machine}_{config}.npz")
-        #phasespace = np.load(f"action_angle/phasespace_75_a{par.a:.7f}_nu{par.omega_m/par.omega_s:.5f}_{machine}_{config}.npz")
+        phasespace = np.load(f"action_angle/phasespace_75_a{par.a:.7f}_nu{par.omega_m/par.omega_s:.5f}_{machine}_{config}.npz")
 
         x = data["x"][0]
         y = data["y"][0]
 
-        #x_ps = phasespace["x"]
-        #y_ps = phasespace["y"]
+        x_ps = phasespace["x"]
+        y_ps = phasespace["y"]
 
-        #plt.scatter(x_ps, y_ps, c="grey", s=0.1)
+        plt.scatter(x_ps, y_ps, c="grey", s=0.1)
         plt.scatter(x, y, c="blue", s=1)
         plt.xlabel("X", fontsize=18)
         plt.ylabel("Y", fontsize=18)
-        plt.title(rf"$\nu_\text{{m}} = {par.nu_m:.2f}, a \omega_\text{{m}} = {par.epsilon*par.omega_s:.2f} \ \text{{s}}^{{-1}}$", fontsize=18)
+        plt.title(rf"$\nu_\text{{m}} = {par.nu_m:.2f}, a \omega_\text{{m}} = {par.epsilon*par.omega_s:.3f} \ \text{{s}}^{{-1}}$", fontsize=18)
         plt.axis('square')
         plt.xticks(fontsize=16)
         plt.yticks(fontsize=16)
@@ -41,9 +41,9 @@ def plot(mode, n_particles, config):
         dir_path = Path(f"./new_attempts/{config}/{name_dir}")
         dir_path.mkdir(parents=True, exist_ok=True)
 
-        #np.savez(dir_path / f"isl_{param_val}.npz", x=x, y=y)
+        np.savez(dir_path / f"isl_{param_val}.npz", x=x, y=y)
 
-        plt.show()
+        #plt.show()
     
     if mode == "phasespace":
         data = np.load(f"action_angle/phasespace_{n_particles}_a{par.a:.7f}_nu{par.omega_m/par.omega_s:.5f}_{machine}_{config}.npz")

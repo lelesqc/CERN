@@ -17,15 +17,22 @@ def H0_for_action_angle(q, p, par):
     return 0.5 * P**2 - par.A**2 * np.cos(par.lambd * Q)
 
 def compute_action_angle(kappa_squared, P):
-    action = 8 * par.A / np.pi * (ellipe(kappa_squared) - (1 - kappa_squared) * ellipk(kappa_squared))
-    K_of_kappa = (ellipe(kappa_squared) - (np.pi * action)/(8 * par.A)) / (1 - kappa_squared)
-    Omega = np.pi / 2 * (par.A / K_of_kappa)
+    K = ellipk(kappa_squared)
+    E = ellipe(kappa_squared)
+
+    # Canonical action
+    action = 8 * par.A / (np.pi * par.lambd) * (
+        E - (1 - kappa_squared) * K
+    )
+
+    # Physical angular frequency
+    Omega = np.pi * par.omega_s / (2 * K)
+
     x = P / (2 * np.sqrt(kappa_squared) * par.A)
-    
     u = inverse_jacobi('cn', float(x), float(kappa_squared))
-    #u = 1    # if u is not needed since it is pretty heavy
-    
-    theta = (Omega / par.A) * u
+
+    theta = (Omega / par.omega_s) * u
+
     return action, theta
     
 def dV_dq(q, par): 
@@ -44,10 +51,23 @@ def compute_action_angle_inverse(X, Y):
     theta = np.arctan2(-Y, X)
     return action, theta
 
+
 def compute_Q_P(theta, Omega, kappa_squared):
-    Q = 2 / par.lambd * np.arccos(jacobi('dn', float(par.A * theta / Omega), float(kappa_squared))) * np.sign(np.sin(theta))
-    P = 2 * np.sqrt(kappa_squared) * par.A * jacobi('cn', float(par.A * theta / Omega), float(kappa_squared))
+    u = float(par.omega_s * theta / Omega)
+
+    Q = (
+        2 / par.lambd
+        * np.arccos(jacobi('dn', u, float(kappa_squared)))
+        * np.sign(np.sin(theta))
+    )
+
+    P = (
+        2 * np.sqrt(kappa_squared) * par.A
+        * jacobi('cn', u, float(kappa_squared))
+    )
+
     return Q, P
+
 
 def compute_phi_delta(Q, P):
     delta = P / par.lambd
@@ -76,14 +96,14 @@ def find_h0_numerical(I_target):
     m = 0.5 * (1 + h0_val / par.A**2)
     epsilon = 1e-12
     m = np.clip(m, epsilon, 1 - epsilon)
-    return (8 * par.A / np.pi) * (ellipe(m) - (1 - m) * ellipk(m)) - I_target
+    return (8 * par.A / (np.pi * par.lambd)) * (ellipe(m) - (1 - m) * ellipk(m)) - I_target
 
   epsilon_h = 1e-9 * par.A**2
   a = -par.A**2 + epsilon_h
   b = par.A**2 - epsilon_h
 
-  I_min = (8 * par.A / np.pi) * (ellipe(1e-12) - (1 - 1e-12) * ellipk(1e-12))
-  I_max = (8 * par.A / np.pi) * (
+  I_min = (8 * par.A / (np.pi * par.lambd)) * (ellipe(1e-12) - (1 - 1e-12) * ellipk(1e-12))
+  I_max = (8 * par.A / (np.pi * par.lambd)) * (
       ellipe(1 - 1e-12) - (1 - (1 - 1e-12)) * ellipk(1 - 1e-12)
   )
 
@@ -109,7 +129,7 @@ def H_of_I(action, angle, q, p, kappa):
     G = 2 * np.pi * par.A / (par.lambd * ellipk(kappa)) * np.sqrt(q_term) / (1 + q_term)
 
     H0 = H0_for_action_angle(q, p, par)
-    H1 = par.epsilon * G * np.cos(angle)
+    H1 = par.a * par.omega_m * G * np.cos(angle)
     term = action * par.omega_m
 
     return H0 + H1 - term

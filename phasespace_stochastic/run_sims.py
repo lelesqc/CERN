@@ -7,20 +7,24 @@ import importlib
 os.environ["MACHINE"] = "FCC"
 os.environ["MODULATION"] = "yes"
 os.environ["THERMAL_BATH"] = "yes"
-os.environ["PARAMS_MODULE"] = "params_fcc_ww"
+os.environ["PARAMS_MODULE"] = "params_fcc_z"
 
 params_module = os.environ.get("PARAMS_MODULE")
 params = importlib.import_module(params_module)
 par = params.Params()
 
-nu_ms = np.linspace(.84, .94, 16)
+nu_ms = np.linspace(.82, .90, 20)
 #epsilons = np.linspace(.065, .080, 16)
-epsilons = np.linspace(.030, .080, 20)
+epsilons = np.linspace(.02, .07, 20)
+
+last_idx = 8
+
+u_new = (epsilons[:last_idx] + epsilons[1:last_idx + 1]) / 2
 
 var_to_scan = "epsilon"
 
 if var_to_scan == "epsilon":
-    var_list = np.copy(epsilons)
+    var_list = np.copy(u_new)
 
 elif var_to_scan == "nu_m":
     var_list = np.copy(nu_ms)

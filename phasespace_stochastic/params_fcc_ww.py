@@ -73,6 +73,7 @@ class Params:
             self.N_turn = int(np.ceil(
                 5 * self.tau_d / (self.steps * self.dt)
             ))
+
         else:
             self.tau_d = np.inf
             self.N_turn = 250 

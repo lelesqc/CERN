@@ -43,7 +43,6 @@ class Params:
         self.omega_s = self.omega_rev * np.sqrt(self.e * self.h * self.V * self.eta / (2 * np.pi * self.E_s * self.beta**2))
         self.A = self.omega_s / self.lambd
         self.Cq = 3.83e-13
-        #self.Cq = 0
         self.D = self.gamma / self.beta**3 * np.sqrt(self.damp_rate * self.Cq / self.radius)
         self.temperature = self.gamma**2 * self.h * self.eta * self.omega_rev * self.Cq / (2 * (2 + self.damping_part_number) * self.beta**4 * self.radius) 
 
@@ -75,6 +74,7 @@ class Params:
             self.N_turn = int(np.ceil(
                 5 * self.tau_d / (self.steps * self.dt)
             ))
+
         else:
             self.tau_d = np.inf
             self.N_turn = 250 
