@@ -1,2 +1,3 @@
 *.npz
 phasespace_stochastic/equilibrium_distributions/
+/results/
