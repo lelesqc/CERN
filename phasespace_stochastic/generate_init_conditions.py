@@ -131,11 +131,9 @@ def generate_pencil_beam(n_particles, X_center, Y_center=0):
     # Maximum action for unperturbed librations
     I_sep = 8 * par.A / (np.pi * par.lambd)
 
-    # Ideal pencil beam: all particles at the same point
     X = np.full(n_particles, X_center, dtype=float)
     Y = np.full(n_particles, Y_center, dtype=float)
 
-    # Canonical action-angle coordinates
     I, theta = fn.compute_action_angle_inverse(
         X_center, Y_center
     )
@@ -146,7 +144,6 @@ def generate_pencil_beam(n_particles, X_center, Y_center=0):
             f"outside libration domain (0, {I_sep:.6e})"
         )
 
-    # Invert action to obtain unperturbed energy
     h0 = fn.find_h0_numerical(I)
 
     if not np.isfinite(h0):
@@ -154,16 +151,12 @@ def generate_pencil_beam(n_particles, X_center, Y_center=0):
 
     k2 = 0.5 * (1 + h0 / par.A**2)
 
-    # Physical synchrotron frequency at this action
     Omega = np.pi * par.omega_s / (2 * ellipk(k2))
 
-    # Inverse action-angle transformation
     Q, P = fn.compute_Q_P(theta, Omega, k2)
 
-    # Physical coordinates
     phi, delta = fn.compute_phi_delta(Q, P)
 
-    # Identical initial conditions for all particles
     q_init = np.full(n_particles, float(phi), dtype=float)
     p_init = np.full(n_particles, float(delta), dtype=float)
 
@@ -192,11 +185,11 @@ def generate_gaussian(n_particles):
 
     if machine=="fcc":
         config_name="ww"
-        base_dir = f"./final_data_otherconfig/{config_name}/{freq}"
+        base_dir = f"./new_attempts/{config_name}/{freq}"
         npz_path = os.path.join(base_dir, f"isl_eps_0.0650.npz")
     else:
         config_name="als"
-        base_dir = f"./final_data_otherconfig/{config_name}/{freq}"
+        base_dir = f"./new_attempts/{config_name}/{freq}"
         npz_path = os.path.join(base_dir, f"isl_eps_0.0400.npz")
     
     data = np.load(npz_path)    
