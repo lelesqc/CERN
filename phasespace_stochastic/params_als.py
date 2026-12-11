@@ -8,18 +8,20 @@ class Params:
         thermal_bath = os.environ.get("THERMAL_BATH")
 
         # ------------ machine ----------------
+        
+        self.E_s = 1.5e9
+        self.mc2 = 0.511e6
+        self.gamma = self.E_s / self.mc2
+        
         self.full_radius = 31.32
         self.h = 328
         self.C_gamma = 8.85e-5    # m * GeV^-3
         self.omega_rev = 2 * np.pi * 1.52e6
         self.V = 1.5e6
         self.radius = 4.01
-        self.mc2 = 0.511e6
         self.gamma_transition = 26.44
         self.momentum_compaction = 1 / self.gamma_transition**2
         self.damping_part_number = self.momentum_compaction * self.full_radius / self.radius
-        self.gamma = 2935.42
-        self.E_s = self.gamma * self.mc2
         self.eta = 1/self.gamma_transition**2 - 1/self.gamma**2
         self.U_0 = self.C_gamma * (1e-9)**3 * self.E_s**4 / self.radius
         self.T_rev = 2 * np.pi / self.omega_rev        

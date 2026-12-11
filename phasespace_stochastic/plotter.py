@@ -59,8 +59,6 @@ def plot(mode, n_particles, config):
         #name_dir = f"nu_{par.nu_m:.2f}"
         name_subdir = f"eps_{par.epsilon:.3f}"
 
-        #np.savez(f"final_data_otherconfig/als/{name_dir}/isl_nu_{par.nu_m:.3f}.npz", x=x, y=y)
-
         plt.scatter(x_ps, y_ps, s=1)
         #plt.scatter(x[-1, :], y[-1, :], s=1)
 

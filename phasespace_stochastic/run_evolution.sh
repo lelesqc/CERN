@@ -52,11 +52,10 @@ export CONFIG
 
 set -e
 
-# Numero di particelle per lo spazio delle fasi
+# n. of particles for phase space
 PS_PARTICLES=75
 PS_INIT_COND="grid"
 
-# Identifica il file dello spazio delle fasi corrispondente
 PS_FILE=$(python - <<'PY'
 import os
 import importlib
@@ -76,7 +75,6 @@ print(
 PY
 )
 
-# Se richiesto evolution, verifica prima lo spazio delle fasi
 if [ "$MODE" == "evolution" ]; then
 
     if [ -f "$PS_FILE" ]; then
@@ -102,12 +100,10 @@ if [ "$MODE" == "evolution" ]; then
         echo "Phase space generated."
     fi
 
-    # Restore the thermal bath for evolution
     THERMAL_BATH="yes"
     export THERMAL_BATH
 fi
 
-# Main requested simulation
 echo "Running $MODE..."
 
 python generate_init_conditions.py \

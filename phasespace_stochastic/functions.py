@@ -25,7 +25,6 @@ def compute_action_angle(kappa_squared, P):
         E - (1 - kappa_squared) * K
     )
 
-    # Physical angular frequency
     Omega = np.pi * par.omega_s / (2 * K)
 
     x = P / (2 * np.sqrt(kappa_squared) * par.A)
@@ -85,7 +84,6 @@ def integrator_step(q, p, psi, t, dt, Delta_q, dV_dq, par):
     return q, p
 
 def find_h0_numerical(I_target):
-  # Estrai lo scalare se viene passato un array di dimensione 1
   if isinstance(I_target, np.ndarray):
     if I_target.size == 1:
       I_target = I_target.item()
@@ -109,18 +107,17 @@ def find_h0_numerical(I_target):
 
   if not (I_min <= I_target <= I_max):
     print(
-        f'Attenzione: I_target={I_target} fuori range [{I_min}, {I_max}].'
-        ' Salto la particella.'
+        f'I_target={I_target} out of range [{I_min}, {I_max}].'
+        ' Particle skipped.'
     )
     return np.nan
 
-  # Tenta la ricerca dello zero; se brentq fallisce per f(a)*f(b) > 0, restituisce NaN
   try:
     return brentq(G_objective, a, b)
   except ValueError:
     print(
-      f'Attenzione: Impossibile trovare la radice per I_target={I_target}'
-      ' (segno non discordante agli estremi). Salto la particella.'
+      f'Impossible to find the root for I_target={I_target}'
+      ' (sign is non-discordant at the endpoints). Particle skipped.'
     )
     return np.nan
 
