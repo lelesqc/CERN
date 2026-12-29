@@ -38,7 +38,7 @@ def plot(mode, n_particles, config):
         #name_dir = f"eps_{par.epsilon:.4f}"
         #param_val = f"nu_{par.nu_m:.3f}"
 
-        dir_path = Path(f"./new_attempts/{config}/{name_dir}")
+        dir_path = Path(f"./corrected_noise/{config}/{name_dir}")
         dir_path.mkdir(parents=True, exist_ok=True)
 
         np.savez(dir_path / f"isl_{param_val}.npz", x=x, y=y)

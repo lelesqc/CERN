@@ -39,9 +39,9 @@ class Params:
         self.A = self.omega_s / self.lambd
         self.Cq = 3.83e-13
         #self.Cq = 0
-        self.D = self.gamma / self.beta**3 * np.sqrt(self.damp_rate * self.Cq / self.radius)
-        self.temperature = self.gamma**2 * self.h * self.eta * self.omega_rev * self.Cq / (2 * (2 + self.damping_part_number) * self.beta**4 * self.radius) 
-
+        self.D = self.gamma / self.beta**3 * np.sqrt(4 * self.damp_rate * self.Cq/ ((2 + self.damping_part_number) * self.radius))
+        self.temperature = (self.gamma**2 * self.h * self.eta * self.omega_rev * self.Cq / ((2 + self.damping_part_number) * self.beta**4 * self.radius))
+        
         # -------------- YAML ------------------
 
         with open(config_path) as f:

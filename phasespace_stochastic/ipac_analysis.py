@@ -19,7 +19,7 @@ params_module = (
 Params = importlib.import_module(params_module).Params
 par = Params()
 
-base_dir = f"./new_attempts/{config_data}"
+base_dir = f"./corrected_noise/{config_data}"
 
 if folder_type == "eps":
     folder_prefix = "eps_"
@@ -283,7 +283,7 @@ plt.tight_layout()
 output_dir = f"./../../Desktop/plots/{'ALS' if config_data == 'als' else f'FCC_ee_{config_data.upper()}'}"
 os.makedirs(output_dir, exist_ok=True)
 
-plt.savefig(os.path.join(output_dir, filename_out), dpi=300, bbox_inches="tight")
+#plt.savefig(os.path.join(output_dir, filename_out), dpi=300, bbox_inches="tight")
 
 
 # -------- Save fit results to TXT --------
